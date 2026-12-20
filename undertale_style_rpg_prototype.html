@@ -1,0 +1,2777 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UNDERTALE RPG: Приключение Нади</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #060609;
+            --panel-bg: #101018;
+            --border-white: #ffffff;
+            --accent-yellow: #ffff00;
+            --accent-pink: #ff5ca8;
+            --accent-red: #ff2a2a;
+            --accent-cyan: #42e8ff;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 12px;
+            background-color: var(--bg-dark);
+            color: #ffffff;
+            font-family: 'VT323', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .game-shell {
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .top-bar {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            background: var(--panel-bg);
+            border: 2px solid #2e2e42;
+            border-radius: 6px;
+            font-size: 19px;
+        }
+
+        .title-badge {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            color: var(--accent-pink);
+            letter-spacing: 0.5px;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .pixel-btn {
+            background: #000000;
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            padding: 4px 10px;
+            font-family: 'VT323', monospace;
+            font-size: 18px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: transform 0.08s ease, border-color 0.15s, color 0.15s;
+        }
+
+        .pixel-btn:hover {
+            border-color: var(--accent-yellow);
+            color: var(--accent-yellow);
+        }
+
+        .pixel-btn:active {
+            transform: scale(0.96);
+        }
+
+        .canvas-frame {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000000;
+            border: 4px solid #ffffff;
+            border-radius: 4px;
+            box-shadow: 0 0 36px rgba(255, 92, 168, 0.14);
+            position: relative;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .crt-overlay {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.25) 50%
+            );
+            background-size: 100% 4px;
+            display: none;
+        }
+
+        .crt-overlay.active {
+            display: block;
+        }
+
+        .controls-panel {
+            width: 100%;
+            background: var(--panel-bg);
+            border: 2px solid #2e2e42;
+            border-radius: 6px;
+            padding: 8px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 19px;
+            color: #e5e7eb;
+        }
+
+        .key-hints {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .key-cap {
+            display: inline-block;
+            background: #000000;
+            border: 1.5px solid #ffffff;
+            border-radius: 4px;
+            padding: 0 6px;
+            font-size: 16px;
+            color: var(--accent-yellow);
+            margin-right: 4px;
+        }
+
+        .touch-controls {
+            display: none;
+            width: 100%;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px;
+            gap: 12px;
+        }
+
+        @media (pointer: coarse), (max-width: 720px) {
+            .touch-controls {
+                display: flex;
+            }
+            .title-badge {
+                font-size: 9px;
+            }
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 44px);
+            grid-template-rows: repeat(3, 44px);
+            gap: 4px;
+        }
+
+        .t-btn {
+            background: #14141f;
+            border: 2px solid #ffffff;
+            color: #ffffff;
+            border-radius: 6px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        .t-btn:active, .t-btn.pressed {
+            background: #ffffff;
+            color: #000000;
+        }
+
+        .action-pad {
+            display: flex;
+            gap: 10px;
+        }
+
+        .act-btn {
+            width: 58px;
+            height: 58px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-shell">
+    <div class="top-bar">
+        <span class="title-badge">* UNDERTALE RPG // НАДЯ &amp; САНС</span>
+        <div class="top-actions">
+            <button id="crtBtn" class="pixel-btn">CRT: ВЫКЛ</button>
+            <button id="muteBtn" class="pixel-btn">ЗВУК: ВКЛ</button>
+        </div>
+    </div>
+
+    <div class="canvas-frame">
+        <!-- Честное пиксельное разрешение 480x270 (16:9), идеально делится на 1920x1080 -->
+        <canvas id="gameCanvas" width="480" height="270"></canvas>
+        <div id="crtOverlay" class="crt-overlay"></div>
+    </div>
+
+    <div class="controls-panel">
+        <div class="key-hints">
+            <span><span class="key-cap">WASD / Стрелки</span> Ходьба / Душа</span>
+            <span><span class="key-cap">Z / Enter / Space</span> Действие</span>
+            <span><span class="key-cap">X / Shift</span> Пропуск текста</span>
+        </div>
+        <div id="roomIndicator" style="color: var(--accent-cyan); font-size: 18px;">
+            Локация: Руины - Вход
+        </div>
+    </div>
+
+    <!-- Сенсорное управление для телефонов и планшетов -->
+    <div class="touch-controls">
+        <div class="dpad">
+            <div></div>
+            <button class="t-btn" data-key="ArrowUp">▲</button>
+            <div></div>
+            <button class="t-btn" data-key="ArrowLeft">◀</button>
+            <div></div>
+            <button class="t-btn" data-key="ArrowRight">▶</button>
+            <div></div>
+            <button class="t-btn" data-key="ArrowDown">▼</button>
+            <div></div>
+        </div>
+        <div class="action-pad">
+            <button class="t-btn act-btn" data-key="KeyX" style="border-color: #9ca3af;">X</button>
+            <button class="t-btn act-btn" data-key="KeyZ" style="border-color: #ffff00; color: #ffff00;">Z</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * UNDERTALE-STYLE RPG PROTOTYPE (STRICT 480x270 PIXEL-ART ENGINE)
+ * ============================================================================
+ */
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const muteBtn = document.getElementById('muteBtn');
+const crtBtn = document.getElementById('crtBtn');
+const crtOverlay = document.getElementById('crtOverlay');
+const roomIndicator = document.getElementById('roomIndicator');
+
+// Строгое отключение сглаживания для чёткого пиксель-арта
+ctx.imageSmoothingEnabled = false;
+
+const V_WIDTH = 480;
+const V_HEIGHT = 270;
+const SAVE_STORAGE_KEY = 'ut_nadya_rpg_save_v1';
+
+// ----------------------------------------------------------------------------
+// 1. WEB AUDIO RETRO SOUND ENGINE
+// ----------------------------------------------------------------------------
+class RetroAudio {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        muteBtn.textContent = this.muted ? 'ЗВУК: ВЫКЛ' : 'ЗВУК: ВКЛ';
+    }
+
+    playTone({ freq = 440, endFreq = null, type = 'square', duration = 0.06, vol = 0.08 }) {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+        }
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration);
+    }
+
+    playVoice(voiceType) {
+        if (this.muted) return;
+        if (voiceType === 'sans') {
+            // Каноничный низкий голос Санса
+            const pitch = 128 + (Math.random() * 16 - 8);
+            this.playTone({ freq: pitch, type: 'square', duration: 0.045, vol: 0.075 });
+        } else if (voiceType === 'guard') {
+            // Густой металлический голос Железного Стража
+            const pitch = 95 + (Math.random() * 12 - 6);
+            this.playTone({ freq: pitch, type: 'sawtooth', duration: 0.05, vol: 0.065 });
+        } else if (voiceType === 'nadya') {
+            // Мягкий высокий голос Нади
+            const pitch = 540 + (Math.random() * 24 - 12);
+            this.playTone({ freq: pitch, type: 'triangle', duration: 0.038, vol: 0.065 });
+        } else if (voiceType === 'star') {
+            this.playTone({ freq: 680, endFreq: 920, type: 'sine', duration: 0.05, vol: 0.06 });
+        } else {
+            const pitch = 410 + (Math.random() * 18 - 9);
+            this.playTone({ freq: pitch, type: 'triangle', duration: 0.035, vol: 0.055 });
+        }
+    }
+
+    playMenuMove() {
+        this.playTone({ freq: 520, type: 'square', duration: 0.035, vol: 0.055 });
+    }
+
+    playMenuConfirm() {
+        this.playTone({ freq: 660, endFreq: 990, type: 'square', duration: 0.085, vol: 0.075 });
+    }
+
+    playSaveChime() {
+        if (this.muted) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+            setTimeout(() => {
+                this.playTone({ freq: n, type: 'triangle', duration: 0.12, vol: 0.085 });
+            }, idx * 65);
+        });
+    }
+
+    playExclamation() {
+        this.playTone({ freq: 780, endFreq: 1180, type: 'square', duration: 0.09, vol: 0.09 });
+    }
+
+    playEncounterStart() {
+        if (this.muted) return;
+        const steps = [330, 495, 330, 660];
+        steps.forEach((f, i) => {
+            setTimeout(() => {
+                this.playTone({ freq: f, type: 'square', duration: 0.065, vol: 0.085 });
+            }, i * 60);
+        });
+    }
+
+    playHurt() {
+        this.playTone({ freq: 185, endFreq: 52, type: 'sawtooth', duration: 0.22, vol: 0.14 });
+    }
+
+    playShatter() {
+        this.playTone({ freq: 240, endFreq: 40, type: 'sawtooth', duration: 0.45, vol: 0.15 });
+    }
+
+    playVictory() {
+        if (this.muted) return;
+        const notes = [440, 554.37, 659.25, 880];
+        notes.forEach((n, i) => {
+            setTimeout(() => {
+                this.playTone({ freq: n, type: 'square', duration: 0.13, vol: 0.08 });
+            }, i * 90);
+        });
+    }
+}
+
+const audio = new RetroAudio();
+
+muteBtn.addEventListener('click', () => {
+    audio.toggleMute();
+    muteBtn.blur();
+});
+
+crtBtn.addEventListener('click', () => {
+    const active = crtOverlay.classList.toggle('active');
+    crtBtn.textContent = active ? 'CRT: ВКЛ' : 'CRT: ВЫКЛ';
+    crtBtn.blur();
+});
+
+// ----------------------------------------------------------------------------
+// 2. INPUT SYSTEM
+// ----------------------------------------------------------------------------
+const keys = {};
+const justPressed = {};
+
+window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+    }
+    audio.init();
+    if (!keys[e.code]) {
+        justPressed[e.code] = true;
+    }
+    keys[e.code] = true;
+});
+
+window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+});
+
+document.querySelectorAll('.t-btn').forEach(btn => {
+    const code = btn.dataset.key;
+    const press = (e) => {
+        e.preventDefault();
+        audio.init();
+        if (!keys[code]) justPressed[code] = true;
+        keys[code] = true;
+        btn.classList.add('pressed');
+    };
+    const release = (e) => {
+        e.preventDefault();
+        keys[code] = false;
+        btn.classList.remove('pressed');
+    };
+    btn.addEventListener('touchstart', press, { passive: false });
+    btn.addEventListener('touchend', release, { passive: false });
+    btn.addEventListener('mousedown', press);
+    btn.addEventListener('mouseup', release);
+    btn.addEventListener('mouseleave', release);
+});
+
+function isActionConfirm() {
+    return justPressed['KeyZ'] || justPressed['Enter'] || justPressed['Space'];
+}
+
+function isActionCancel() {
+    return justPressed['KeyX'] || justPressed['ShiftLeft'] || justPressed['ShiftRight'];
+}
+
+function clearJustPressed() {
+    for (const k in justPressed) {
+        justPressed[k] = false;
+    }
+}
+
+// ----------------------------------------------------------------------------
+// 3. HIGH-CRAFT PIXEL ART SPRITE MATRICES & RENDERERS (ZERO BLUR)
+// ----------------------------------------------------------------------------
+/**
+ * Рендерит матрицу пиксель-арта по символьной карте и палитре.
+ * Каждый символ = 1x1 виртуальный пиксель (с возможностью отражения по горизонтали).
+ */
+function renderPixelMatrix(matrix, palette, x, y, flipX = false) {
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    const h = matrix.length;
+    const w = matrix[0].length;
+
+    for (let r = 0; r < h; r++) {
+        const row = matrix[r];
+        for (let c = 0; c < w; c++) {
+            const ch = row[c];
+            if (ch === '.') continue;
+            const color = palette[ch];
+            if (!color) continue;
+            ctx.fillStyle = color;
+            const drawX = flipX ? (ix + (w - 1 - c)) : (ix + c);
+            ctx.fillRect(drawX, iy + r, 1, 1);
+        }
+    }
+}
+
+// --- ПАЛИТРА И СПРАЙТЫ НАДИ (24x32, каштаново-красное каре + розово-чёрный наряд) ---
+const NADYA_PALETTE = {
+    'O': '#140c14', // Тёмный чёткий контур
+    'H': '#7a2528', // Основной каштаново-красный цвет волос
+    'D': '#4f1419', // Тень каштаново-красных волос
+    'L': '#a83b39', // Блик на каре
+    'S': '#ffd8be', // Светлая кожа
+    'T': '#e5b093', // Тень кожи
+    'E': '#1f1018', // Глаза
+    'R': '#ff759f', // Румянец
+    'P': '#ff5ca8', // Ярко-розовый верх/акценты
+    'p': '#cc377d', // Тень розового
+    'B': '#1f1d28', // Чёрная куртка / юбка
+    'b': '#383447', // Складка/блик чёрной ткани
+    'W': '#fff0f7'  // Белый/светло-розовый воротник/шнурки
+};
+
+// Спрайт Нади (вид спереди, 24x32)
+const NADYA_DOWN_IDLE = [
+    '.......OOOOOOOOOO.......',
+    '.....OOHHHHHHHHHHOO.....',
+    '....OHHLLLLLLLLLLHHO....',
+    '...OHLLHHHHHHHHHHLLHO...',
+    '..OHLHHHHHHHHHHHHHHLHO..',
+    '..OHHHDHHHHHHHHHHDHHHO..',
+    '.OHHHDSHHHHHHHHHHSDHHHO.',
+    '.OHHDSSEEEEEEEEEESSDHHO.',
+    '.OHHDSSE.SSSSSS.ESSDHHO.',
+    '.OHHDSSE.SSSSSS.ESSDHHO.',
+    '.OHHDSSR.SSSSSS.RSSDHHO.',
+    '.OHHDDSSSSSSSSSSSSDDHHO.',
+    '.OOHHDDTTTTTTTTTTDDHHOO.',
+    '..OOHHDOOOOOOOOOODHHOO..',
+    '...OOOBBPPPPPPPPBBOOO...',
+    '....OBBBPPPPPPPPBBBO....',
+    '...OBBBBPPWWWWPPBBBBO...',
+    '..OBBBBBPPPPPPPPBBBBBO..',
+    '..OBBBBBppPPPPppBBBBBO..',
+    '..OBbBBBPPPPPPPPBBBbBO..',
+    '..OSSOOBBBBBBBBBBOOSSO..',
+    '..OOOOOBBbBBBBbBBOOOOO..',
+    '.....OOBBBBBBBBBBOO.....',
+    '.....OBBBbBBBBbBBBO.....',
+    '.....OBBBBBBBBBBBBO.....',
+    '.....OOOOOOOOOOOOOO.....',
+    '......OSSO....OSSO......',
+    '......OTTO....OTTO......',
+    '.....OOBBOO..OOBBOO.....',
+    '.....OBpBBO..OBpBBO.....',
+    '.....OBBBBO..OBBBBO.....',
+    '.....OOOOOO..OOOOOO.....'
+];
+
+// Кадр шага Нади вниз
+const NADYA_DOWN_WALK = [
+    '.......OOOOOOOOOO.......',
+    '.....OOHHHHHHHHHHOO.....',
+    '....OHHLLLLLLLLLLHHO....',
+    '...OHLLHHHHHHHHHHLLHO...',
+    '..OHLHHHHHHHHHHHHHHLHO..',
+    '..OHHHDHHHHHHHHHHDHHHO..',
+    '.OHHHDSHHHHHHHHHHSDHHHO.',
+    '.OHHDSSEEEEEEEEEESSDHHO.',
+    '.OHHDSSE.SSSSSS.ESSDHHO.',
+    '.OHHDSSE.SSSSSS.ESSDHHO.',
+    '.OHHDSSR.SSSSSS.RSSDHHO.',
+    '.OHHDDSSSSSSSSSSSSDDHHO.',
+    '.OOHHDDTTTTTTTTTTDDHHOO.',
+    '..OOHHDOOOOOOOOOODHHOO..',
+    '...OOOBBPPPPPPPPBBOOO...',
+    '....OBBBPPPPPPPPBBBO....',
+    '...OBBBBPPWWWWPPBBBBO...',
+    '..OBBBBBPPPPPPPPBBBBBO..',
+    '..OBBBBBppPPPPppBBBBBO..',
+    '..OBbBBBPPPPPPPPBBBbBO..',
+    '..OSSOOBBBBBBBBBBOOSSO..',
+    '..OOOOOBBbBBBBbBBOOOOO..',
+    '.....OOBBBBBBBBBBOO.....',
+    '.....OBBBbBBBBbBBBO.....',
+    '.....OBBBBBBBBBBBBO.....',
+    '.....OOOOOOOOOOOOOO.....',
+    '......OSSO....OOOO......',
+    '.....OOBBOO..OOBBOO.....',
+    '.....OBpBBO..OBBBBO.....',
+    '.....OBBBBO..OOOOOO.....',
+    '.....OOOOOO.............',
+    '........................'
+];
+
+// Вид Нади со спины (24x32)
+const NADYA_UP_IDLE = [
+    '.......OOOOOOOOOO.......',
+    '.....OOHHHHHHHHHHOO.....',
+    '....OHHLLLLLLLLLLHHO....',
+    '...OHLLHHHHHHHHHHLLHO...',
+    '..OHLHHHHHHHHHHHHHHLHO..',
+    '..OHHHHHHHHHHHHHHHHHO...',
+    '.OHHHHHHHHHHHHHHHHHHHHO.',
+    '.OHHHHHHHHHHHHHHHHHHHHO.',
+    '.OHHHDHHHHHHHHHHHHDHHHO.',
+    '.OHHHDHHHHHHHHHHHHDHHHO.',
+    '.OHHHDDHHHHHHHHHHDDHHHO.',
+    '.OOHHHDDHHHHHHHHDDHHHOO.',
+    '..OOHHHDDDDDDDDDDHHHOO..',
+    '...OOOHHHHHHHHHHHHOOO...',
+    '....OOBBBBBBBBBBBBOO....',
+    '...OBBBBbBBBBBBbBBBBO...',
+    '..OBBBBBPPPPPPPPBBBBBO..',
+    '..OBBBBBppPPPPppBBBBBO..',
+    '..OBbBBBBBBBBBBBBBBbBO..',
+    '..OBBBBBBBBBBBBBBBBBBO..',
+    '..OSSOOBBBBBBBBBBOOSSO..',
+    '..OOOOOBBbBBBBbBBOOOOO..',
+    '.....OOBBBBBBBBBBOO.....',
+    '.....OBBBbBBBBbBBBO.....',
+    '.....OBBBBBBBBBBBBO.....',
+    '.....OOOOOOOOOOOOOO.....',
+    '......OSSO....OSSO......',
+    '......OTTO....OTTO......',
+    '.....OOBBOO..OOBBOO.....',
+    '.....OBBBBO..OBBBBO.....',
+    '.....OBBBBO..OBBBBO.....',
+    '.....OOOOOO..OOOOOO.....'
+];
+
+// Вид Нади в профиль (направо; для левого отражаем flipX = true)
+const NADYA_SIDE_IDLE = [
+    '.......OOOOOOOOOO.......',
+    '.....OOHHHHHHHHHHOO.....',
+    '....OHHLLLLLLLLLLHHO....',
+    '...OHLLHHHHHHHHHHLLHO...',
+    '..OHLHHHHHHHHHHHHHHHO...',
+    '..OHHHDHHHHHHHHHSSSSO...',
+    '.OHHHDDHHHHHHHHSSSEESO..',
+    '.OHHHDDHHHHHHHHSSSEESO..',
+    '.OHHHDDHHHHHHHHSSSSSSO..',
+    '.OHHHDDHHHHHHHHSSRRRSO..',
+    '.OHHHDDHHHHHHHHSSSSSO...',
+    '.OOHHDDHHHHHHHHTTTTO....',
+    '..OOHHDDHHHHHHOOOOO.....',
+    '...OOOHHDDDDOOBPPBO.....',
+    '.....OOHHHHOOBBPPPBO....',
+    '......OOOOOOBBBPPPBO....',
+    '......OBBbBBBBPPPPBO....',
+    '......OBBBBBBBppPPBO....',
+    '......OBBBBBBBPPPPBO....',
+    '......OBbBBBBbBBBBBO....',
+    '......OBBSSOOBBBBBBO....',
+    '......OBBOOOOBBBBBBO....',
+    '......OOBBBBBBBBBBOO....',
+    '......OBBBbBBBBbBBBO....',
+    '......OBBBBBBBBBBBBO....',
+    '......OOOOOOOOOOOOOO....',
+    '.......OSSO....OSSO.....',
+    '.......OTTO....OTTO.....',
+    '......OOBBOO..OOBBOO....',
+    '......OBpBBO..OBpBBO....',
+    '......OBBBBO..OBBBBO....',
+    '......OOOOOO..OOOOOO....'
+];
+
+const NADYA_SIDE_WALK = [
+    '.......OOOOOOOOOO.......',
+    '.....OOHHHHHHHHHHOO.....',
+    '....OHHLLLLLLLLLLHHO....',
+    '...OHLLHHHHHHHHHHLLHO...',
+    '..OHLHHHHHHHHHHHHHHHO...',
+    '..OHHHDHHHHHHHHHSSSSO...',
+    '.OHHHDDHHHHHHHHSSSEESO..',
+    '.OHHHDDHHHHHHHHSSSEESO..',
+    '.OHHHDDHHHHHHHHSSSSSSO..',
+    '.OHHHDDHHHHHHHHSSRRRSO..',
+    '.OHHHDDHHHHHHHHSSSSSO...',
+    '.OOHHDDHHHHHHHHTTTTO....',
+    '..OOHHDDHHHHHHOOOOO.....',
+    '...OOOHHDDDDOOBPPBO.....',
+    '.....OOHHHHOOBBPPPBO....',
+    '......OOOOOOBBBPPPBO....',
+    '......OBBbBBBBPPPPBO....',
+    '......OBBBBBBBppPPBO....',
+    '......OBBBBBBBPPPPBO....',
+    '......OBbBBBBbBBBBBO....',
+    '......OBBSSOOBBBBBBO....',
+    '......OBBOOOOBBBBBBO....',
+    '......OOBBBBBBBBBBOO....',
+    '......OBBBbBBBBbBBBO....',
+    '......OBBBBBBBBBBBBO....',
+    '......OOOOOOOOOOOOOO....',
+    '.....OSSO........OSSO...',
+    '....OOBBOO......OOBBOO..',
+    '....OBpBBO......OBpBBO..',
+    '....OBBBBO......OBBBBO..',
+    '....OOOOOO......OOOOOO..',
+    '........................'
+];
+
+function drawPlayerSprite(x, y, dir, walkTimer) {
+    const px = Math.round(x);
+    const py = Math.round(y);
+    const stepFrame = walkTimer > 0 && Math.floor(walkTimer * 8) % 2 === 1;
+
+    // Пиксельная тень под ногами
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.fillRect(px + 5, py + 30, 14, 3);
+
+    if (dir === 'up') {
+        const bobY = stepFrame ? -1 : 0;
+        renderPixelMatrix(NADYA_UP_IDLE, NADYA_PALETTE, px, py + bobY, false);
+    } else if (dir === 'left') {
+        renderPixelMatrix(stepFrame ? NADYA_SIDE_WALK : NADYA_SIDE_IDLE, NADYA_PALETTE, px, py, true);
+    } else if (dir === 'right') {
+        renderPixelMatrix(stepFrame ? NADYA_SIDE_WALK : NADYA_SIDE_IDLE, NADYA_PALETTE, px, py, false);
+    } else {
+        renderPixelMatrix(stepFrame ? NADYA_DOWN_WALK : NADYA_DOWN_IDLE, NADYA_PALETTE, px, py, false);
+    }
+}
+
+// --- КАНОНИЧНЫЙ СПРАЙТ САНСА (24x32) ---
+const SANS_PALETTE = {
+    'O': '#0b0b10', // Чёткий тёмный контур
+    'W': '#ffffff', // Белая кость / футболка / тапочки
+    'G': '#cfd6e6', // Лёгкая тень черепа и капюшона
+    'J': '#2b7de9', // Синяя толстовка
+    'j': '#1b55ad', // Тень толстовки
+    'L': '#58a4ff', // Блик на куртке
+    'B': '#181822', // Чёрные шорты
+    'P': '#ff85b3'  // Розоватый оттенок подошвы тапочек
+};
+
+const SANS_MATRIX = [
+    '......OOOOOOOOOOOO......',
+    '....OOWWWWWWWWWWWWOO....',
+    '...OWWWWWWWWWWWWWWWWO...',
+    '..OWWWWWWWWWWWWWWWWWWO..',
+    '..OWWOOOWWWWWWWWOOOWWO..',
+    '..OWOOWOOWWWWWWOOWOOWO..',
+    '..OWWOOOWWWOOOWWOOOWWO..',
+    '...OWWWWWWOOWOWWWWWWO...',
+    '..OOWWWOWWWWWWWWOWWWOO..',
+    '.OGGOOWWOOOOOOOOOWWOOGGO',
+    'OGGGGOOWO.O.OO.O.OWOOGGGO',
+    'OGGGGOOOWOOOOOOOOOOGGGGGO',
+    '.OOOOJJJWWWWWWWWJJJOOOO.',
+    '..OOJJLLWWWWWWWWLLJJOO..',
+    '.OJJJJJJWWWWWWWWJJJJJJO.',
+    '.OJJjJJJWWWWWWWWJJJjJJO.',
+    '.OJJjJJJWWWWWWWWJJJjJJO.',
+    '.OJJJJJJWWWWWWWWJJJJJJO.',
+    '.OJJjJJJWWWWWWWWJJJjJJO.',
+    '.OWWOOJJWWWWWWWWJJOOOWO.',
+    '.OWWOOOBBBBBBBBBBOOOOWO.',
+    '..OO.OBWBBBBBBBBWBO.OO..',
+    '.....OBWBBBBBBBBWBO.....',
+    '.....OBWBBBBBBBBWBO.....',
+    '.....OBWBBBOOBBBWBO.....',
+    '.....OOOOOO..OOOOOO.....',
+    '......OWWO....OWWO......',
+    '.....OOWWOO..OOWWOO.....',
+    '....OWWWWWOOOOOWWWWO....',
+    '....OPPPPPO..OPPPPPO....',
+    '....OOOOOOO..OOOOOOO....',
+    '........................'
+];
+
+function drawSansSprite(x, y, time) {
+    const px = Math.round(x);
+    const py = Math.round(y + Math.sin(time * 2.2) * 0.6);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.fillRect(px + 4, Math.round(y) + 29, 16, 3);
+    renderPixelMatrix(SANS_MATRIX, SANS_PALETTE, px, py, false);
+}
+
+// --- КАНОНИЧНЫЙ СПРАЙТ ЖЕЛЕЗНОГО СТРАЖА (26x34) ---
+const GUARD_PALETTE = {
+    'O': '#09090d', // Тёмный контур
+    'H': '#e8edf5', // Светлые рога / блики металла
+    'M': '#8d96a8', // Основная сталь
+    'D': '#4e5566', // Тёмная сталь
+    'S': '#2a2e38', // Глубокая тень брони
+    'V': '#ff3b3b', // Красный визор
+    'C': '#6e1d2b'  // Тёмно-бордовый плащ
+};
+
+const GUARD_MATRIX = [
+    '..OO..................OO..',
+    '.OHHO................OHHO.',
+    '.OHMHO....OOOOOO....OHMHO.',
+    '.OOMMHO.OOMMMMMMOO.OHMMOO.',
+    '..OOMMMOMMMMHHMMMMOMMMOO..',
+    '...OOMMMMMMMHHMMMMMMMOO...',
+    '....OMMMMMMMHHMMMMMMMO....',
+    '....OMDDVVVVVVVVVVDDMO....',
+    '....OMDDVVOOOOOOVVDDMO....',
+    '....OMDDDDDDDDDDDDDDMO....',
+    '..OOOMDDDDMMHHMMDDDDMOOO..',
+    '.OMMMDDDDDMMHHMMDDDDDMMMO.',
+    'OMMHHMDDDDMMMMMMDDDDMHHMMO',
+    'OMMMMMDDDDDDDDDDDDDDMMMMMO',
+    'OMDDDDSSSSSSSSSSSSSSDDDDMO',
+    'OMDDDOOMMMMMMMMMMMMOOODMMO',
+    'OMDDO.OMMMHHHHHHMMMO.ODDMO',
+    'OMDO..OMMMDDDDDDMMMO..ODMO',
+    'OMDO..OMMMDDDDDDMMMO..ODMO',
+    'OSSO..OOMMDDDDDDMMOO..OSSO',
+    '......COMMMMMMMMMMOC......',
+    '.....CCOMMDDDDDDMMOCC.....',
+    '.....CCOMDDDDDDDDMOCC.....',
+    '.....CCOMDDDOODDDMOCC.....',
+    '......OOMMMO..OMMMOO......',
+    '......OMDDMO..OMDDMO......',
+    '......OMDDMO..OMDDMO......',
+    '......OOMMOO..OOMMOO......',
+    '.....OMMMMMO..OMMMMMO.....',
+    '.....ODDDDDDOODDDDDDO.....',
+    '.....OOOOOOOOOOOOOOO......',
+    '..........................'
+];
+
+function drawGuardSprite(x, y, time) {
+    const px = Math.round(x);
+    const py = Math.round(y + Math.sin(time * 1.8) * 0.5);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.fillRect(px + 4, Math.round(y) + 30, 18, 3);
+    renderPixelMatrix(GUARD_MATRIX, GUARD_PALETTE, px, py, false);
+}
+
+// --- ПОРТРЕТЫ ПЕРСОНАЖЕЙ ДЛЯ ДИАЛОГОВОГО ОКНА (56x56 PIXEL ART) ---
+function drawCharacterPortrait(x, y, size, speaker, expression) {
+    const px = Math.round(x);
+    const py = Math.round(y);
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(px, py, size, size);
+
+    if (speaker === 'nadya') {
+        // Портрет Нади (56x56): каштаново-красное каре с чёлкой, розово-чёрный воротник
+        // Задняя часть волос
+        ctx.fillStyle = '#4f1419';
+        ctx.fillRect(px + 8, py + 12, 40, 32);
+
+        // Шея и розово-чёрный воротник
+        ctx.fillStyle = '#e5b093';
+        ctx.fillRect(px + 23, py + 38, 10, 6);
+        ctx.fillStyle = '#1f1d28';
+        ctx.fillRect(px + 10, py + 43, 36, 12);
+        ctx.fillStyle = '#ff5ca8';
+        ctx.fillRect(px + 17, py + 43, 22, 12);
+        ctx.fillStyle = '#fff0f7';
+        ctx.fillRect(px + 23, py + 43, 10, 4);
+
+        // Лицо
+        ctx.fillStyle = '#ffd8be';
+        ctx.fillRect(px + 15, py + 16, 26, 22);
+        ctx.fillRect(px + 18, py + 37, 20, 3);
+
+        // Каре сверху и по бокам с каштаново-красными бликами
+        ctx.fillStyle = '#7a2528';
+        ctx.fillRect(px + 11, py + 6, 34, 14);
+        ctx.fillRect(px + 9, py + 13, 7, 28);
+        ctx.fillRect(px + 40, py + 13, 7, 28);
+
+        // Блики на каре
+        ctx.fillStyle = '#a83b39';
+        ctx.fillRect(px + 15, py + 9, 26, 3);
+        ctx.fillRect(px + 11, py + 18, 2, 14);
+        ctx.fillRect(px + 43, py + 18, 2, 14);
+
+        // Чёлка
+        ctx.fillStyle = '#7a2528';
+        ctx.fillRect(px + 15, py + 18, 6, 4);
+        ctx.fillRect(px + 24, py + 18, 8, 5);
+        ctx.fillRect(px + 35, py + 18, 6, 4);
+
+        // Глаза и эмоции
+        ctx.fillStyle = '#1f1018';
+        if (expression === 'determined') {
+            ctx.fillRect(px + 18, py + 25, 6, 4);
+            ctx.fillRect(px + 32, py + 25, 6, 4);
+            // Брови решимости
+            ctx.fillStyle = '#4f1419';
+            ctx.fillRect(px + 18, py + 22, 6, 2);
+            ctx.fillRect(px + 32, py + 22, 6, 2);
+        } else {
+            ctx.fillRect(px + 19, py + 25, 5, 5);
+            ctx.fillRect(px + 32, py + 25, 5, 5);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px + 20, py + 26, 2, 2);
+            ctx.fillRect(px + 33, py + 26, 2, 2);
+        }
+
+        // Румянец и улыбка
+        ctx.fillStyle = '#ff759f';
+        ctx.fillRect(px + 16, py + 31, 4, 2);
+        ctx.fillRect(px + 36, py + 31, 4, 2);
+        ctx.fillStyle = '#7a2528';
+        ctx.fillRect(px + 25, py + 34, 6, 2);
+
+    } else if (speaker === 'sans') {
+        // Каноничный портрет Санса (56x56)
+        // Капюшон и толстовка
+        ctx.fillStyle = '#2b7de9';
+        ctx.fillRect(px + 8, py + 41, 40, 14);
+        ctx.fillStyle = '#cfd6e6';
+        ctx.fillRect(px + 12, py + 38, 32, 6);
+
+        // Череп
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(px + 13, py + 6, 30, 22);
+        ctx.fillRect(px + 10, py + 14, 36, 14);
+        ctx.fillRect(px + 16, py + 28, 24, 11);
+
+        // Глазницы
+        ctx.fillStyle = '#000000';
+        if (expression === 'wink') {
+            ctx.fillRect(px + 16, py + 18, 9, 2);
+            ctx.fillRect(px + 31, py + 14, 9, 9);
+            ctx.fillStyle = '#42e8ff';
+            ctx.fillRect(px + 34, py + 17, 4, 4);
+        } else if (expression === 'serious') {
+            ctx.fillRect(px + 16, py + 14, 9, 9);
+            ctx.fillRect(px + 31, py + 14, 9, 9);
+        } else if (expression === 'smug') {
+            ctx.fillRect(px + 16, py + 14, 9, 9);
+            ctx.fillRect(px + 31, py + 14, 9, 9);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px + 21, py + 17, 3, 4);
+            ctx.fillRect(px + 36, py + 17, 3, 4);
+        } else {
+            ctx.fillRect(px + 16, py + 14, 9, 9);
+            ctx.fillRect(px + 31, py + 14, 9, 9);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px + 19, py + 17, 4, 4);
+            ctx.fillRect(px + 34, py + 17, 4, 4);
+        }
+
+        // Нос и широкая улыбка с зубами
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(px + 26, py + 24, 4, 4);
+        ctx.fillRect(px + 16, py + 31, 24, 2);
+        ctx.fillRect(px + 15, py + 29, 2, 3);
+        ctx.fillRect(px + 39, py + 29, 2, 3);
+        for (let tx = 19; tx <= 35; tx += 4) {
+            ctx.fillRect(px + tx, py + 30, 2, 5);
+        }
+
+    } else if (speaker === 'guard') {
+        // Портрет Железного Стража (56x56)
+        // Рога
+        ctx.fillStyle = '#e8edf5';
+        ctx.fillRect(px + 8, py + 4, 4, 14);
+        ctx.fillRect(px + 44, py + 4, 4, 14);
+        ctx.fillStyle = '#8d96a8';
+        ctx.fillRect(px + 10, py + 14, 6, 6);
+        ctx.fillRect(px + 40, py + 14, 6, 6);
+
+        // Наплечники
+        ctx.fillStyle = '#4e5566';
+        ctx.fillRect(px + 6, py + 40, 44, 15);
+        ctx.fillStyle = '#8d96a8';
+        ctx.fillRect(px + 8, py + 42, 12, 6);
+        ctx.fillRect(px + 36, py + 42, 12, 6);
+
+        // Шлем
+        ctx.fillStyle = '#8d96a8';
+        ctx.fillRect(px + 14, py + 10, 28, 30);
+        ctx.fillStyle = '#e8edf5';
+        ctx.fillRect(px + 26, py + 10, 4, 28);
+        // Визор
+        ctx.fillStyle = '#14141c';
+        ctx.fillRect(px + 16, py + 22, 24, 6);
+        ctx.fillStyle = '#ff3b3b';
+        ctx.fillRect(px + 19, py + 24, 6, 2);
+        ctx.fillRect(px + 31, py + 24, 6, 2);
+
+    } else if (speaker === 'star') {
+        const cx = px + Math.floor(size / 2);
+        const cy = py + Math.floor(size / 2);
+        ctx.fillStyle = '#ffff00';
+        ctx.fillRect(cx - 3, cy - 18, 6, 36);
+        ctx.fillRect(cx - 18, cy - 3, 36, 6);
+        ctx.fillRect(cx - 9, cy - 9, 18, 18);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(cx - 4, cy - 4, 8, 8);
+    }
+}
+
+function drawPixelHeart(x, y, size = 10, color = '#ff2a2a') {
+    const map = [
+        '01100110',
+        '11111111',
+        '11111111',
+        '11111111',
+        '01111110',
+        '00111100',
+        '00011000',
+        '00000000'
+    ];
+    const px = Math.max(1, Math.round(size / 8));
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    ctx.fillStyle = color;
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            if (map[r][c] === '1') {
+                ctx.fillRect(ix + c * px, iy + r * px, px, px);
+            }
+        }
+    }
+}
+
+// ----------------------------------------------------------------------------
+// 4. GAME STATE, PLAY TIMER & SAVE SYSTEM
+// ----------------------------------------------------------------------------
+const ROOM_NAMES = {
+    ruins: 'Руины - Вход',
+    guard_hall: 'Зал Железного Стража',
+    snowdin_ext: 'Сноудин - Дом Санса',
+    sans_house: 'Гостиная Санса'
+};
+
+const gameState = {
+    mode: 'OVERWORLD', // 'OVERWORLD' | 'DIALOGUE' | 'SAVE_MENU' | 'BATTLE' | 'GAMEOVER'
+    currentRoom: 'ruins',
+    hp: 20,
+    maxHp: 20,
+    lv: 1,
+    name: 'Надя',
+    playTimeSeconds: 0,
+    savedCount: 0,
+    sansDuelWon: false,
+    guardDefeated: false,
+    introCutsceneDone: false,
+    snowdinCutsceneDone: false,
+    lastSave: {
+        room: 'ruins',
+        x: 96,
+        y: 136,
+        hp: 20,
+        playTimeSeconds: 0,
+        sansDuelWon: false,
+        guardDefeated: false
+    }
+};
+
+const player = {
+    x: 96,
+    y: 136,
+    w: 24,
+    h: 32,
+    speed: 105,
+    dir: 'down',
+    walkTimer: 0
+};
+
+function formatPlayTime(totalSeconds) {
+    const secs = Math.floor(totalSeconds);
+    const hours = Math.floor(secs / 3600);
+    const mins = Math.floor((secs % 3600) / 60);
+    const remSecs = secs % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    if (hours > 0) {
+        return `${hours}:${pad(mins)}:${pad(remSecs)}`;
+    }
+    return `${pad(mins)}:${pad(remSecs)}`;
+}
+
+function loadSavedProgressFromStorage() {
+    try {
+        const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.room) {
+            gameState.lastSave = parsed;
+            gameState.playTimeSeconds = parsed.playTimeSeconds || 0;
+        }
+    } catch (_) {
+        // Игнорируем ограничения localStorage в песочнице
+    }
+}
+
+function persistSaveToStorage() {
+    gameState.lastSave = {
+        room: gameState.currentRoom,
+        x: Math.round(player.x),
+        y: Math.round(player.y),
+        hp: gameState.maxHp,
+        playTimeSeconds: gameState.playTimeSeconds,
+        sansDuelWon: gameState.sansDuelWon,
+        guardDefeated: gameState.guardDefeated
+    };
+    try {
+        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(gameState.lastSave));
+    } catch (_) {
+        // Fallback в оперативной памяти
+    }
+}
+
+// ----------------------------------------------------------------------------
+// 5. FOUR CONNECTED ROOMS & INTERACTIVE ENTITIES
+// ----------------------------------------------------------------------------
+function switchRoom(targetRoom, spawnX, spawnY) {
+    gameState.currentRoom = targetRoom;
+    player.x = spawnX;
+    player.y = spawnY;
+    roomIndicator.textContent = `Локация: ${ROOM_NAMES[targetRoom]}`;
+
+    // Сюжетная кат-сцена при первом выходе в Сноудин к дому Санса
+    if (targetRoom === 'snowdin_ext' && !gameState.snowdinCutsceneDone) {
+        gameState.snowdinCutsceneDone = true;
+        cutsceneSystem.startSnowdinMeeting();
+    }
+}
+
+const ROOMS = {
+    ruins: {
+        walls: [
+            { x: 24, y: 24, w: 432, h: 24 },   // Верхняя стена
+            { x: 24, y: 228, w: 432, h: 20 },  // Нижняя стена
+            { x: 24, y: 24, w: 20, h: 224 },   // Левая стена
+            // Правая стена с проходом в Зал Стража
+            { x: 436, y: 24, w: 20, h: 78 },
+            { x: 436, y: 162, w: 20, h: 86 },
+            // Колонны
+            { x: 142, y: 48, w: 22, h: 28 },
+            { x: 316, y: 48, w: 22, h: 28 }
+        ],
+        exits: [
+            { x: 444, y: 102, w: 16, h: 60, target: 'guard_hall', spawnX: 54, spawnY: 126 }
+        ],
+        interactables: [
+            {
+                id: 'star_ruins',
+                type: 'star',
+                x: 84,
+                y: 84,
+                w: 18,
+                h: 18,
+                solid: true,
+                onInteract: () => saveMenuSystem.open()
+            },
+            {
+                id: 'bookshelf_ruins',
+                type: 'bookshelf',
+                x: 192,
+                y: 48,
+                w: 96,
+                h: 26,
+                solid: true,
+                onInteract: () => {
+                    dialogueSystem.start([
+                        {
+                            speaker: 'none',
+                            voice: 'narrator',
+                            text: '* Древние книжные полки Руин. На корешке одной книги написано: {yellow}«Секреты каламбуров Сноудина»{/yellow}.'
+                        }
+                    ]);
+                }
+            },
+            {
+                id: 'sans_ruins',
+                type: 'sans',
+                x: 344,
+                y: 132,
+                w: 24,
+                h: 32,
+                solid: true,
+                onInteract: () => openSansRuinsDialogue()
+            }
+        ]
+    },
+
+    guard_hall: {
+        walls: [
+            { x: 24, y: 24, w: 432, h: 24 },
+            { x: 24, y: 228, w: 432, h: 20 },
+            // Левый проход обратно в Руины
+            { x: 24, y: 24, w: 20, h: 78 },
+            { x: 24, y: 162, w: 20, h: 86 },
+            // Правый проход в Сноудин к дому Санса
+            { x: 436, y: 24, w: 20, h: 78 },
+            { x: 436, y: 162, w: 20, h: 86 },
+            // Статуи / барьеры
+            { x: 170, y: 54, w: 20, h: 24 },
+            { x: 290, y: 54, w: 20, h: 24 }
+        ],
+        exits: [
+            { x: 20, y: 102, w: 16, h: 60, target: 'ruins', spawnX: 404, spawnY: 126 },
+            { x: 444, y: 102, w: 16, h: 60, target: 'snowdin_ext', spawnX: 54, spawnY: 136 }
+        ],
+        interactables: [
+            {
+                id: 'star_guard',
+                type: 'star',
+                x: 84,
+                y: 78,
+                w: 18,
+                h: 18,
+                solid: true,
+                onInteract: () => saveMenuSystem.open()
+            },
+            {
+                id: 'iron_guard',
+                type: 'guard',
+                x: 248,
+                y: 118,
+                w: 26,
+                h: 32,
+                solid: true,
+                onInteract: () => openIronGuardDialogue()
+            }
+        ]
+    },
+
+    snowdin_ext: {
+        walls: [
+            { x: 24, y: 24, w: 432, h: 24 },
+            { x: 24, y: 228, w: 432, h: 20 },
+            // Левый проход в Зал Стража
+            { x: 24, y: 24, w: 20, h: 86 },
+            { x: 24, y: 170, w: 20, h: 78 },
+            { x: 436, y: 24, w: 20, h: 224 },
+            // Сам корпус дома Санса (сверху справа)
+            { x: 230, y: 38, w: 156, h: 74 }
+        ],
+        exits: [
+            { x: 20, y: 110, w: 16, h: 60, target: 'guard_hall', spawnX: 404, spawnY: 126 },
+            // Входная дверь дома Санса
+            { x: 294, y: 106, w: 28, h: 16, target: 'sans_house', spawnX: 228, spawnY: 184 }
+        ],
+        interactables: [
+            {
+                id: 'star_snowdin',
+                type: 'star',
+                x: 110,
+                y: 96,
+                w: 18,
+                h: 18,
+                solid: true,
+                onInteract: () => saveMenuSystem.open()
+            },
+            {
+                id: 'mailbox_sans',
+                type: 'mailbox',
+                x: 202,
+                y: 104,
+                w: 16,
+                h: 22,
+                solid: true,
+                onInteract: () => {
+                    dialogueSystem.start([
+                        {
+                            speaker: 'none',
+                            voice: 'narrator',
+                            text: '* Почтовый ящик Санса. Он забит письмами до отказа — кажется, его не открывали со времён динозавров.'
+                        }
+                    ]);
+                }
+            },
+            {
+                id: 'house_sign',
+                type: 'sign',
+                x: 356,
+                y: 116,
+                w: 20,
+                h: 20,
+                solid: true,
+                onInteract: () => {
+                    dialogueSystem.start([
+                        {
+                            speaker: 'none',
+                            voice: 'narrator',
+                            text: '* Табличка у крыльца: {cyan}«Добро пожаловать в дом братьев-скелетов. Вытирайте розовые ботинки!»{/cyan}'
+                        }
+                    ]);
+                }
+            }
+        ]
+    },
+
+    sans_house: {
+        walls: [
+            { x: 64, y: 36, w: 352, h: 24 },
+            // Нижняя стена с выходом на улицу
+            { x: 64, y: 222, w: 154, h: 18 },
+            { x: 262, y: 222, w: 154, h: 18 },
+            { x: 64, y: 36, w: 18, h: 204 },
+            { x: 398, y: 36, w: 18, h: 204 },
+            // Диван и телевизор
+            { x: 110, y: 74, w: 86, h: 30 },
+            { x: 240, y: 64, w: 46, h: 24 }
+        ],
+        exits: [
+            { x: 218, y: 220, w: 44, h: 16, target: 'snowdin_ext', spawnX: 296, spawnY: 132 }
+        ],
+        interactables: [
+            {
+                id: 'pink_sock',
+                type: 'sock',
+                x: 156,
+                y: 146,
+                w: 16,
+                h: 12,
+                solid: false,
+                onInteract: () => {
+                    dialogueSystem.start([
+                        {
+                            speaker: 'none',
+                            voice: 'narrator',
+                            text: '* На полу лежит одинокий розовый носок. Рядом приклеена записка: {yellow}«НЕ ТРОГАТЬ, ЭТО СТРАТЕГИЧЕСКИЙ ОБЪЕКТ»{/yellow}.'
+                        }
+                    ]);
+                }
+            },
+            {
+                id: 'tv_sans',
+                type: 'tv',
+                x: 240,
+                y: 64,
+                w: 46,
+                h: 24,
+                solid: true,
+                onInteract: () => {
+                    dialogueSystem.start([
+                        {
+                            speaker: 'none',
+                            voice: 'narrator',
+                            text: '* По телевизору идёт кулинарное шоу с роботом-звездой. На экране помехи.'
+                        }
+                    ]);
+                }
+            },
+            {
+                id: 'sans_home_npc',
+                type: 'sans',
+                x: 332,
+                y: 118,
+                w: 24,
+                h: 32,
+                solid: true,
+                onInteract: () => {
+                    dialogueSystem.start([
+                        {
+                            speaker: 'sans',
+                            expr: 'chill',
+                            voice: 'sans',
+                            text: '* о, Надя, ты всё-таки заглянула в гости. располагайся.'
+                        },
+                        {
+                            speaker: 'nadya',
+                            expr: 'normal',
+                            voice: 'nadya',
+                            text: '* У вас тут уютно! Только... этот носок посреди комнаты так и должен лежать?'
+                        },
+                        {
+                            speaker: 'sans',
+                            expr: 'wink',
+                            voice: 'sans',
+                            text: '* ага. если я его уберу, нарушится баланс всей вселенной. чисто научный факт.'
+                        }
+                    ]);
+                }
+            }
+        ]
+    }
+};
+
+// ----------------------------------------------------------------------------
+// 6. DIALOGUE TREES FOR SANS & IRON GUARD
+// ----------------------------------------------------------------------------
+function openSansRuinsDialogue() {
+    const lines = gameState.sansDuelWon
+        ? [
+            {
+                speaker: 'sans',
+                expr: 'wink',
+                voice: 'sans',
+                text: '* хех, отличный уворот, Надя. можешь пройти направо через Зал Стража — там как раз мой дом.'
+            }
+        ]
+        : [
+            {
+                speaker: 'sans',
+                expr: 'chill',
+                voice: 'sans',
+                text: '* эй, малая. классный розово-чёрный прикид.'
+            },
+            {
+                speaker: 'sans',
+                expr: 'smug',
+                voice: 'sans',
+                text: '* хочешь поболтать или сразу проверим твою реакцию?'
+            }
+        ];
+
+    lines.push({
+        speaker: 'sans',
+        expr: 'chill',
+        voice: 'sans',
+        text: '* что скажешь?',
+        choices: [
+            {
+                label: 'Пошутить про скелетов',
+                action: () => {
+                    dialogueSystem.start([
+                        {
+                            speaker: 'sans',
+                            expr: 'smug',
+                            voice: 'sans',
+                            text: '* почему скелеты такие спокойные?'
+                        },
+                        {
+                            speaker: 'sans',
+                            expr: 'wink',
+                            voice: 'sans',
+                            text: '* потому что их ничто не берёт за {yellow}живое{/yellow}. ба-дум-тсс.'
+                        }
+                    ]);
+                }
+            },
+            {
+                label: 'Спросить про дорогу вперёд',
+                action: () => {
+                    dialogueSystem.start([
+                        {
+                            speaker: 'sans',
+                            expr: 'chill',
+                            voice: 'sans',
+                            text: '* иди направо через арку. там стоит Железный Страж, а сразу за ним — Сноудин и мой дом.'
+                        },
+                        {
+                            speaker: 'sans',
+                            expr: 'serious',
+                            voice: 'sans',
+                            text: '* только не забудь сохраниться у жёлтой звезды. мало ли что.'
+                        }
+                    ]);
+                }
+            },
+            {
+                label: 'Тренировочный бой!',
+                action: () => {
+                    dialogueSystem.start([
+                        {
+                            speaker: 'sans',
+                            expr: 'wink',
+                            voice: 'sans',
+                            text: '* ладно, Надя. посмотрим, как быстро двигается твоя {red}душа{/red}.',
+                            onComplete: () => battleSystem.start('sans')
+                        }
+                    ]);
+                }
+            }
+        ]
+    });
+
+    dialogueSystem.start(lines);
+}
+
+function openIronGuardDialogue() {
+    if (gameState.guardDefeated) {
+        dialogueSystem.start([
+            {
+                speaker: 'guard',
+                voice: 'guard',
+                text: '* ПУТЬ В СНОУДИН ОТКРЫТ, ВОИН НАДЯ. ТВОЯ РЕШИМОСТЬ ДОСТОЙНА УВАЖЕНИЯ.'
+            }
+        ]);
+        return;
+    }
+
+    dialogueSystem.start([
+        {
+            speaker: 'guard',
+            voice: 'guard',
+            text: '* СТОЙ! ДАЛЬШЕ НАЧИНАЕТСЯ СНЕЖНЫЙ ТРАКТ К ДОМУ СКЕЛЕТА.'
+        },
+        {
+            speaker: 'nadya',
+            expr: 'determined',
+            voice: 'nadya',
+            text: '* Мне нужно пройти дальше! Я готова к испытанию.'
+        },
+        {
+            speaker: 'guard',
+            voice: 'guard',
+            text: '* ТОГДА ДОКАЖИ СВОЮ СИЛУ В ЧЕСТНОМ ПОЕДИНКЕ!',
+            choices: [
+                {
+                    label: 'Вступить в бой со Стражем',
+                    action: () => battleSystem.start('guard')
+                },
+                {
+                    label: 'Сделать комплимент доспехам',
+                    action: () => {
+                        gameState.guardDefeated = true;
+                        dialogueSystem.start([
+                            {
+                                speaker: 'nadya',
+                                expr: 'normal',
+                                voice: 'nadya',
+                                text: '* У вас невероятно начищенный шлем! Прямо зеркальный блеск.'
+                            },
+                            {
+                                speaker: 'guard',
+                                voice: 'guard',
+                                text: '* О... ТЫ ЗАМЕТИЛА?! Я ПОЛИРОВАЛ ЕГО ТРИ ЧАСА! ПРОХОДИ С МИРОМ, ПУТНИЦА!'
+                            }
+                        ]);
+                    }
+                }
+            ]
+        }
+    ]);
+}
+
+// ----------------------------------------------------------------------------
+// 7. SCRIPTED CUTSCENE ENGINE (INTRO + SNOWDIN MEETING)
+// ----------------------------------------------------------------------------
+const cutsceneSystem = {
+    active: false,
+    steps: [],
+    stepIndex: 0,
+    timer: 0,
+    exclamation: null, // { x, y }
+
+    startIntro() {
+        this.active = true;
+        this.steps = [
+            {
+                duration: 0.7,
+                init: () => {
+                    player.x = 76;
+                    player.y = 136;
+                    player.dir = 'right';
+                },
+                update: (dt) => {
+                    player.x += 34 * dt;
+                    player.walkTimer += dt;
+                }
+            },
+            {
+                duration: 0.55,
+                init: () => {
+                    player.walkTimer = 0;
+                    this.exclamation = { x: player.x + 8, y: player.y - 16 };
+                    audio.playExclamation();
+                },
+                update: () => {}
+            },
+            {
+                duration: 0.05,
+                init: () => {
+                    this.exclamation = null;
+                    this.active = false;
+                    dialogueSystem.start([
+                        {
+                            speaker: 'nadya',
+                            expr: 'normal',
+                            voice: 'nadya',
+                            text: '* Вот я и в Руинах... Пора осмотреться и поговорить со скелетом у колонны!'
+                        },
+                        {
+                            speaker: 'none',
+                            voice: 'narrator',
+                            text: '* Подсказка: жёлтая звезда сохраняет игру с {yellow}таймером{/yellow}, а проход справа ведёт к новым комнатам.'
+                        }
+                    ]);
+                },
+                update: () => {}
+            }
+        ];
+        this.stepIndex = 0;
+        this.timer = 0;
+        this.steps[0].init();
+    },
+
+    startSnowdinMeeting() {
+        this.active = true;
+        this.steps = [
+            {
+                duration: 0.65,
+                init: () => {
+                    player.dir = 'right';
+                },
+                update: (dt) => {
+                    player.x += 42 * dt;
+                    player.walkTimer += dt;
+                }
+            },
+            {
+                duration: 0.5,
+                init: () => {
+                    player.walkTimer = 0;
+                    this.exclamation = { x: player.x + 8, y: player.y - 16 };
+                    audio.playExclamation();
+                },
+                update: () => {}
+            },
+            {
+                duration: 0.05,
+                init: () => {
+                    this.exclamation = null;
+                    this.active = false;
+                    dialogueSystem.start([
+                        {
+                            speaker: 'nadya',
+                            expr: 'normal',
+                            voice: 'nadya',
+                            text: '* Ого, настоящий снег! И уютный деревянный домик с гирляндами впереди.'
+                        },
+                        {
+                            speaker: 'none',
+                            voice: 'narrator',
+                            text: '* Подойдите к двери дома Санса и нажмите {yellow}Z{/yellow}, чтобы зайти внутрь.'
+                        }
+                    ]);
+                },
+                update: () => {}
+            }
+        ];
+        this.stepIndex = 0;
+        this.timer = 0;
+        this.steps[0].init();
+    },
+
+    update(dt) {
+        if (!this.active) return;
+        const step = this.steps[this.stepIndex];
+        if (!step) {
+            this.active = false;
+            return;
+        }
+        step.update(dt);
+        this.timer += dt;
+        if (this.timer >= step.duration) {
+            this.stepIndex++;
+            this.timer = 0;
+            if (this.stepIndex < this.steps.length) {
+                this.steps[this.stepIndex].init();
+            } else {
+                this.active = false;
+            }
+        }
+    },
+
+    draw() {
+        if (!this.exclamation) return;
+        const bx = Math.round(this.exclamation.x - 4);
+        const by = Math.round(this.exclamation.y);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(bx, by, 12, 13);
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx + 0.5, by + 0.5, 11, 12);
+        ctx.fillStyle = '#ff2a2a';
+        ctx.fillRect(bx + 5, by + 2, 2, 6);
+        ctx.fillRect(bx + 5, by + 9, 2, 2);
+    }
+};
+
+// ----------------------------------------------------------------------------
+// 8. DIALOGUE BOX SYSTEM (480x270 SCALED)
+// ----------------------------------------------------------------------------
+const dialogueSystem = {
+    queue: [],
+    currentIndex: 0,
+    visibleChars: 0,
+    charTimer: 0,
+    charDelay: 0.03,
+    voiceTick: 0,
+    choiceIndex: 0,
+    parsedSegments: [],
+    totalPlainLength: 0,
+
+    start(lines) {
+        this.queue = lines;
+        this.currentIndex = 0;
+        gameState.mode = 'DIALOGUE';
+        this.loadLine(0);
+    },
+
+    loadLine(idx) {
+        const line = this.queue[idx];
+        this.visibleChars = 0;
+        this.charTimer = 0;
+        this.voiceTick = 0;
+        this.choiceIndex = 0;
+        this.parsedSegments = this.parseColoredText(line.text || '');
+        this.totalPlainLength = this.parsedSegments.reduce((acc, s) => acc + s.text.length, 0);
+    },
+
+    parseColoredText(raw) {
+        const colorMap = {
+            yellow: '#ffff00',
+            red: '#ff3b3b',
+            cyan: '#42e8ff'
+        };
+        const segments = [];
+        const regex = /\{(yellow|red|cyan)\}(.*?)\{\/\1\}/g;
+        let lastIndex = 0;
+        let match;
+
+        while ((match = regex.exec(raw)) !== null) {
+            if (match.index > lastIndex) {
+                segments.push({ text: raw.slice(lastIndex, match.index), color: '#ffffff' });
+            }
+            segments.push({ text: match[2], color: colorMap[match[1]] });
+            lastIndex = regex.lastIndex;
+        }
+        if (lastIndex < raw.length) {
+            segments.push({ text: raw.slice(lastIndex), color: '#ffffff' });
+        }
+        return segments;
+    },
+
+    update(dt) {
+        const line = this.queue[this.currentIndex];
+        if (!line) return;
+
+        const isTyping = this.visibleChars < this.totalPlainLength;
+
+        if (isTyping) {
+            if (isActionCancel()) {
+                this.visibleChars = this.totalPlainLength;
+                return;
+            }
+            this.charTimer += dt;
+            while (this.charTimer >= this.charDelay && this.visibleChars < this.totalPlainLength) {
+                this.charTimer -= this.charDelay;
+                this.visibleChars++;
+                this.voiceTick++;
+                if (this.voiceTick % 2 === 1) {
+                    audio.playVoice(line.voice || 'narrator');
+                }
+            }
+        } else if (line.choices && line.choices.length > 0) {
+            if (justPressed['ArrowUp'] || justPressed['KeyW']) {
+                this.choiceIndex = (this.choiceIndex - 1 + line.choices.length) % line.choices.length;
+                audio.playMenuMove();
+            } else if (justPressed['ArrowDown'] || justPressed['KeyS']) {
+                this.choiceIndex = (this.choiceIndex + 1) % line.choices.length;
+                audio.playMenuMove();
+            } else if (isActionConfirm()) {
+                audio.playMenuConfirm();
+                const chosen = line.choices[this.choiceIndex];
+                if (chosen && chosen.action) {
+                    chosen.action();
+                } else {
+                    gameState.mode = 'OVERWORLD';
+                }
+            }
+            return;
+        }
+
+        if (isActionConfirm()) {
+            if (isTyping) {
+                this.visibleChars = this.totalPlainLength;
+            } else if (!line.choices) {
+                if (line.onComplete) {
+                    line.onComplete();
+                    return;
+                }
+                this.currentIndex++;
+                if (this.currentIndex < this.queue.length) {
+                    this.loadLine(this.currentIndex);
+                } else {
+                    gameState.mode = 'OVERWORLD';
+                }
+            }
+        }
+    },
+
+    draw() {
+        const line = this.queue[this.currentIndex];
+        if (!line) return;
+
+        const boxX = 16;
+        const boxY = 178;
+        const boxW = 448;
+        const boxH = 80;
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(boxX, boxY, boxW, boxH);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boxX + 1, boxY + 1, boxW - 2, boxH - 2);
+
+        const hasPortrait = line.speaker && line.speaker !== 'none';
+        let textStartX = boxX + 12;
+
+        if (hasPortrait) {
+            drawCharacterPortrait(boxX + 10, boxY + 12, 56, line.speaker, line.expr || 'chill');
+            textStartX = boxX + 76;
+        }
+
+        const maxTextWidth = (boxX + boxW - 12) - textStartX;
+        this.drawWrappedColoredText(textStartX, boxY + 20, maxTextWidth, 16);
+
+        if (this.visibleChars >= this.totalPlainLength && line.choices && line.choices.length > 0) {
+            const startY = boxY + 40;
+            ctx.font = '15px "VT323", monospace';
+            line.choices.forEach((choice, i) => {
+                const cy = startY + i * 15;
+                if (i === this.choiceIndex) {
+                    drawPixelHeart(textStartX + 2, cy - 8, 8, '#ff2a2a');
+                    ctx.fillStyle = '#ffff00';
+                } else {
+                    ctx.fillStyle = '#ffffff';
+                }
+                ctx.fillText(choice.label, textStartX + 16, cy);
+            });
+        }
+    },
+
+    drawWrappedColoredText(startX, startY, maxWidth, lineHeight) {
+        ctx.font = '16px "VT323", monospace';
+        let cursorX = startX;
+        let cursorY = startY;
+        let remaining = this.visibleChars;
+
+        for (const seg of this.parsedSegments) {
+            if (remaining <= 0) break;
+            const visibleStr = seg.text.slice(0, remaining);
+            remaining -= visibleStr.length;
+
+            ctx.fillStyle = seg.color;
+            const tokens = visibleStr.split(/(\s+)/);
+            for (const token of tokens) {
+                if (!token) continue;
+                const w = ctx.measureText(token).width;
+                if (token.trim().length > 0 && cursorX + w > startX + maxWidth) {
+                    cursorX = startX;
+                    cursorY += lineHeight;
+                }
+                if (cursorX === startX && token.trim().length === 0) continue;
+                ctx.fillText(token, Math.round(cursorX), Math.round(cursorY));
+                cursorX += w;
+            }
+        }
+    }
+};
+
+// ----------------------------------------------------------------------------
+// 9. UNDERTALE SAVE MODAL WITH REAL-TIME PLAY TIMER
+// ----------------------------------------------------------------------------
+const saveMenuSystem = {
+    choiceIndex: 0, // 0 = Сохранить, 1 = Назад
+    savedSuccess: false,
+
+    open() {
+        gameState.mode = 'SAVE_MENU';
+        gameState.hp = gameState.maxHp;
+        this.choiceIndex = 0;
+        this.savedSuccess = false;
+        audio.playSaveChime();
+    },
+
+    update() {
+        if (this.savedSuccess) {
+            if (isActionConfirm() || isActionCancel()) {
+                gameState.mode = 'OVERWORLD';
+            }
+            return;
+        }
+
+        if (justPressed['ArrowLeft'] || justPressed['KeyA'] || justPressed['ArrowRight'] || justPressed['KeyD']) {
+            this.choiceIndex = this.choiceIndex === 0 ? 1 : 0;
+            audio.playMenuMove();
+        } else if (isActionCancel()) {
+            gameState.mode = 'OVERWORLD';
+        } else if (isActionConfirm()) {
+            if (this.choiceIndex === 0) {
+                gameState.savedCount += 1;
+                persistSaveToStorage();
+                this.savedSuccess = true;
+                audio.playSaveChime();
+            } else {
+                gameState.mode = 'OVERWORLD';
+            }
+        }
+    },
+
+    draw() {
+        const bx = 92;
+        const by = 68;
+        const bw = 296;
+        const bh = 122;
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
+
+        const displayTime = this.savedSuccess
+            ? formatPlayTime(gameState.lastSave.playTimeSeconds)
+            : formatPlayTime(gameState.playTimeSeconds);
+
+        ctx.font = '18px "VT323", monospace';
+        ctx.fillStyle = this.savedSuccess ? '#ffff00' : '#ffffff';
+
+        // Верхняя строка: ИМЯ   LV 1   ТАЙМЕР
+        ctx.fillText(`${gameState.name}`, bx + 18, by + 26);
+        ctx.fillText(`LV ${gameState.lv}`, bx + 114, by + 26);
+        ctx.fillText(`${displayTime}`, bx + 216, by + 26);
+
+        // Название комнаты
+        ctx.fillText(`${ROOM_NAMES[gameState.currentRoom]}`, bx + 18, by + 54);
+
+        if (this.savedSuccess) {
+            ctx.fillStyle = '#ffff00';
+            ctx.fillText('Файл сохранён.', bx + 18, by + 98);
+        } else {
+            // Кнопки: Сохранить / Вернуться
+            const opt1X = bx + 38;
+            const opt2X = bx + 178;
+            const optY = by + 98;
+
+            if (this.choiceIndex === 0) {
+                drawPixelHeart(opt1X - 14, optY - 8, 8, '#ff2a2a');
+                ctx.fillStyle = '#ffff00';
+            } else {
+                ctx.fillStyle = '#ffffff';
+            }
+            ctx.fillText('Сохранить', opt1X, optY);
+
+            if (this.choiceIndex === 1) {
+                drawPixelHeart(opt2X - 14, optY - 8, 8, '#ff2a2a');
+                ctx.fillStyle = '#ffff00';
+            } else {
+                ctx.fillStyle = '#ffffff';
+            }
+            ctx.fillText('Вернуться', opt2X, optY);
+        }
+    }
+};
+
+// ----------------------------------------------------------------------------
+// 10. BATTLE SYSTEM (SANS & IRON GUARD + ACT/FIGHT/ITEM/MERCY)
+// ----------------------------------------------------------------------------
+const battleSystem = {
+    enemyType: 'sans', // 'sans' | 'guard'
+    enemyHp: 30,
+    enemyMaxHp: 30,
+    phase: 'MENU', // 'MENU' | 'SUBMENU' | 'DODGE'
+    menuIndex: 0,  // 0: БИТВА, 1: ДЕЙСТВИЕ, 2: ВЕЩЬ, 3: ПОЩАДА
+    subIndex: 0,
+    turnCount: 0,
+    mercyReady: false,
+    statusText: '',
+    dodgeTimer: 0,
+    dodgeDuration: 7.5,
+    spawnTimer: 0,
+    invulnTimer: 0,
+    healsLeft: 2,
+    box: { x: 175, y: 112, w: 130, h: 98 },
+    soul: { x: 236, y: 156, size: 8, speed: 115 },
+    bullets: [],
+
+    start(enemyType) {
+        audio.playEncounterStart();
+        gameState.mode = 'BATTLE';
+        this.enemyType = enemyType;
+        this.enemyMaxHp = enemyType === 'sans' ? 25 : 40;
+        this.enemyHp = this.enemyMaxHp;
+        this.phase = 'MENU';
+        this.menuIndex = 0;
+        this.subIndex = 0;
+        this.turnCount = 0;
+        this.mercyReady = false;
+        this.healsLeft = 2;
+        this.bullets = [];
+        this.invulnTimer = 0;
+        this.statusText = enemyType === 'sans'
+            ? '* Санс лениво ухмыляется перед вами.'
+            : '* Железный Страж преграждает путь!';
+    },
+
+    startDodgePhase() {
+        this.phase = 'DODGE';
+        this.dodgeTimer = 0;
+        this.spawnTimer = 0.25;
+        this.bullets = [];
+        this.soul.x = this.box.x + Math.floor(this.box.w / 2) - 4;
+        this.soul.y = this.box.y + Math.floor(this.box.h / 2) - 4;
+    },
+
+    update(dt) {
+        if (this.invulnTimer > 0) this.invulnTimer -= dt;
+
+        if (this.phase === 'MENU') {
+            if (justPressed['ArrowLeft'] || justPressed['KeyA']) {
+                this.menuIndex = (this.menuIndex + 3) % 4;
+                audio.playMenuMove();
+            } else if (justPressed['ArrowRight'] || justPressed['KeyD']) {
+                this.menuIndex = (this.menuIndex + 1) % 4;
+                audio.playMenuMove();
+            } else if (isActionConfirm()) {
+                audio.playMenuConfirm();
+                if (this.menuIndex === 0) {
+                    // БИТВА
+                    const dmg = 10 + Math.floor(Math.random() * 5);
+                    this.enemyHp = Math.max(0, this.enemyHp - dmg);
+                    audio.playHurt();
+                    if (this.enemyHp <= 0) {
+                        this.finishVictory(true);
+                        return;
+                    }
+                    this.statusText = `* Вы нанесли ${dmg} ед. урона!`;
+                    this.startDodgePhase();
+                } else if (this.menuIndex === 1) {
+                    // ДЕЙСТВИЕ
+                    this.turnCount++;
+                    if (this.turnCount >= 2) {
+                        this.mercyReady = true;
+                        this.statusText = this.enemyType === 'sans'
+                            ? '* Санс зевнул. Кажется, он готов закончить тренировку.'
+                            : '* Страж опустил меч — теперь его можно пощадить!';
+                    } else {
+                        this.statusText = this.enemyType === 'sans'
+                            ? '* Вы оценили Санса: АТК 1, ЗАЩ 1. Выглядит расслабленным.'
+                            : '* Вы похвалили стальную броню Стража. Он смутился!';
+                    }
+                    this.startDodgePhase();
+                } else if (this.menuIndex === 2) {
+                    // ВЕЩЬ (Ирисковый пирог)
+                    if (this.healsLeft > 0) {
+                        this.healsLeft--;
+                        gameState.hp = Math.min(gameState.maxHp, gameState.hp + 12);
+                        audio.playSaveChime();
+                        this.statusText = `* Вы съели кусок пирога! HP +12 (осталось: ${this.healsLeft}).`;
+                        this.startDodgePhase();
+                    } else {
+                        this.statusText = '* В инвентаре больше нет лечебных предметов!';
+                    }
+                } else if (this.menuIndex === 3) {
+                    // ПОЩАДА
+                    if (this.mercyReady) {
+                        this.finishVictory(false);
+                    } else {
+                        this.statusText = '* Противник ещё не готов принять пощаду! Попробуйте ДЕЙСТВИЕ.';
+                        this.startDodgePhase();
+                    }
+                }
+            }
+            return;
+        }
+
+        // Фаза уклонения душой
+        this.dodgeTimer += dt;
+        let mx = 0;
+        let my = 0;
+        if (keys['ArrowLeft'] || keys['KeyA']) mx -= 1;
+        if (keys['ArrowRight'] || keys['KeyD']) mx += 1;
+        if (keys['ArrowUp'] || keys['KeyW']) my -= 1;
+        if (keys['ArrowDown'] || keys['KeyS']) my += 1;
+
+        if (mx !== 0 && my !== 0) {
+            const inv = 1 / Math.SQRT2;
+            mx *= inv;
+            my *= inv;
+        }
+
+        this.soul.x += mx * this.soul.speed * dt;
+        this.soul.y += my * this.soul.speed * dt;
+
+        const pad = 3;
+        this.soul.x = Math.max(this.box.x + pad, Math.min(this.box.x + this.box.w - this.soul.size - pad, this.soul.x));
+        this.soul.y = Math.max(this.box.y + pad, Math.min(this.box.y + this.box.h - this.soul.size - pad, this.soul.y));
+
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0 && this.dodgeTimer < this.dodgeDuration - 0.9) {
+            this.spawnAttackWave();
+        }
+
+        for (let i = this.bullets.length - 1; i >= 0; i--) {
+            const b = this.bullets[i];
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+
+            if (
+                this.invulnTimer <= 0 &&
+                this.soul.x + 1 < b.x + b.w &&
+                this.soul.x + this.soul.size - 1 > b.x &&
+                this.soul.y + 1 < b.y + b.h &&
+                this.soul.y + this.soul.size - 1 > b.y
+            ) {
+                gameState.hp = Math.max(0, gameState.hp - 4);
+                this.invulnTimer = 0.75;
+                audio.playHurt();
+
+                if (gameState.hp <= 0) {
+                    gameOverSystem.trigger(this.soul.x, this.soul.y);
+                    return;
+                }
+            }
+
+            if (b.x < 80 || b.x > 400 || b.y < 60 || b.y > 250) {
+                this.bullets.splice(i, 1);
+            }
+        }
+
+        if (this.dodgeTimer >= this.dodgeDuration) {
+            this.phase = 'MENU';
+            this.bullets = [];
+        }
+    },
+
+    spawnAttackWave() {
+        const bx = this.box.x;
+        const by = this.box.y;
+        const bw = this.box.w;
+        const bh = this.box.h;
+
+        if (this.enemyType === 'sans') {
+            // Кости с просветом для уклонения
+            const fromLeft = Math.random() < 0.5;
+            const gapY = by + 16 + Math.random() * (bh - 48);
+            const gapH = 30;
+            const speed = fromLeft ? 96 : -96;
+            const sx = fromLeft ? bx - 10 : bx + bw + 2;
+
+            this.bullets.push({
+                type: 'bone',
+                x: sx,
+                y: by + 2,
+                w: 7,
+                h: Math.max(8, gapY - by - 2),
+                vx: speed,
+                vy: 0
+            });
+            this.bullets.push({
+                type: 'bone',
+                x: sx,
+                y: gapY + gapH,
+                w: 7,
+                h: Math.max(8, (by + bh - 2) - (gapY + gapH)),
+                vx: speed,
+                vy: 0
+            });
+            this.spawnTimer = 1.05;
+        } else {
+            // Падающие клинки и ударные волны Стража
+            for (let k = -1; k <= 1; k++) {
+                const sx = bx + bw / 2 + k * 34 + (Math.random() * 14 - 7);
+                this.bullets.push({
+                    type: 'blade',
+                    x: sx,
+                    y: by - 8,
+                    w: 6,
+                    h: 12,
+                    vx: 0,
+                    vy: 105
+                });
+            }
+            this.spawnTimer = 0.9;
+        }
+    },
+
+    finishVictory(byFight) {
+        audio.playVictory();
+        if (this.enemyType === 'sans') {
+            gameState.sansDuelWon = true;
+            dialogueSystem.start([
+                {
+                    speaker: 'sans',
+                    expr: 'wink',
+                    voice: 'sans',
+                    text: '* хех, отличная работа, Надя. теперь путь дальше открыт.'
+                }
+            ]);
+        } else {
+            gameState.guardDefeated = true;
+            dialogueSystem.start([
+                {
+                    speaker: 'guard',
+                    voice: 'guard',
+                    text: byFight
+                        ? '* ТВОЙ КЛИНОК БЫСТР, НАДЯ! Я ОТСТУПАЮ. ПУТЬ В СНОУДИН ТВОЙ!'
+                        : '* БЛАГОРОДНАЯ ПОЩАДА! Я ПРОПУСКАЮ ТЕБЯ К ДОМУ СКЕЛЕТА!'
+                }
+            ]);
+        }
+    },
+
+    draw() {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+        // Портрет противника сверху
+        drawCharacterPortrait(212, 16, 56, this.enemyType, this.enemyType === 'sans' ? 'wink' : 'normal');
+
+        // Полоска HP врага
+        ctx.fillStyle = '#333333';
+        ctx.fillRect(190, 78, 100, 7);
+        ctx.fillStyle = '#00ff44';
+        ctx.fillRect(190, 78, Math.round(100 * (this.enemyHp / this.enemyMaxHp)), 7);
+
+        if (this.phase === 'DODGE') {
+            // Узкая коробка уклонения
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(this.box.x, this.box.y, this.box.w, this.box.h);
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(this.box.x + 2, this.box.y + 2, this.box.w - 4, this.box.h - 4);
+            ctx.clip();
+
+            for (const b of this.bullets) {
+                ctx.fillStyle = b.type === 'blade' ? '#ff5ca8' : '#ffffff';
+                ctx.fillRect(Math.round(b.x), Math.round(b.y), b.w, b.h);
+            }
+            ctx.restore();
+
+            const blink = this.invulnTimer > 0 && Math.floor(this.invulnTimer * 18) % 2 === 0;
+            if (!blink) {
+                drawPixelHeart(this.soul.x, this.soul.y, this.soul.size, '#ff2a2a');
+            }
+        } else {
+            // Широкое текстовое окно меню боя
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(32, 112, 416, 86);
+            ctx.font = '16px "VT323", monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(this.statusText, 46, 138);
+        }
+
+        // Статус Нади (HP)
+        ctx.font = '16px "VT323", monospace';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(`${gameState.name}   LV ${gameState.lv}`, 34, 222);
+        ctx.fillStyle = '#ffff00';
+        ctx.fillText('HP', 176, 222);
+
+        ctx.fillStyle = '#ff2a2a';
+        ctx.fillRect(202, 211, 64, 12);
+        ctx.fillStyle = '#ffff00';
+        ctx.fillRect(202, 211, Math.round(64 * (gameState.hp / gameState.maxHp)), 12);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(`${gameState.hp} / ${gameState.maxHp}`, 276, 222);
+
+        // 4 классические кнопки снизу: БИТВА | ДЕЙСТВИЕ | ВЕЩЬ | ПОЩАДА
+        const buttons = ['БИТВА', 'ДЕЙСТВИЕ', 'ВЕЩЬ', 'ПОЩАДА'];
+        buttons.forEach((label, idx) => {
+            const bx = 34 + idx * 106;
+            const by = 234;
+            const active = this.phase === 'MENU' && this.menuIndex === idx;
+            ctx.strokeStyle = active ? '#ffff00' : '#ff7b00';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(bx, by, 94, 24);
+
+            if (active) {
+                drawPixelHeart(bx + 8, by + 8, 8, '#ff2a2a');
+                ctx.fillStyle = '#ffff00';
+            } else {
+                ctx.fillStyle = (idx === 3 && this.mercyReady) ? '#ffff00' : '#ff7b00';
+            }
+            ctx.font = '15px "VT323", monospace';
+            ctx.fillText(label, bx + 22, by + 17);
+        });
+    }
+};
+
+// ----------------------------------------------------------------------------
+// 11. GAME OVER SCREEN WITH SHATTERED SOUL & LOAD FROM SAVE
+// ----------------------------------------------------------------------------
+const gameOverSystem = {
+    timer: 0,
+    shards: [],
+    choiceIndex: 0, // 0 = Загрузить с сохранения, 1 = Начать заново
+
+    trigger(soulX, soulY) {
+        gameState.mode = 'GAMEOVER';
+        this.timer = 0;
+        this.choiceIndex = 0;
+        audio.playShatter();
+        this.shards = [];
+
+        for (let i = 0; i < 6; i++) {
+            const angle = (Math.PI * 2 * i) / 6 + 0.3;
+            const speed = 35 + Math.random() * 45;
+            this.shards.push({
+                x: soulX,
+                y: soulY,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 35
+            });
+        }
+    },
+
+    update(dt) {
+        this.timer += dt;
+        for (const s of this.shards) {
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+            s.vy += 95 * dt; // Мягкая гравитация в слоу-мо
+        }
+
+        if (this.timer > 1.2) {
+            if (justPressed['ArrowUp'] || justPressed['KeyW'] || justPressed['ArrowDown'] || justPressed['KeyS']) {
+                this.choiceIndex = this.choiceIndex === 0 ? 1 : 0;
+                audio.playMenuMove();
+            } else if (isActionConfirm()) {
+                audio.playMenuConfirm();
+                if (this.choiceIndex === 0) {
+                    // Загрузка с последнего сохранения
+                    const save = gameState.lastSave;
+                    gameState.hp = gameState.maxHp;
+                    gameState.sansDuelWon = !!save.sansDuelWon;
+                    gameState.guardDefeated = !!save.guardDefeated;
+                    switchRoom(save.room || 'ruins', save.x || 96, save.y || 136);
+                    gameState.mode = 'OVERWORLD';
+                } else {
+                    // Полный рестарт
+                    gameState.hp = gameState.maxHp;
+                    gameState.sansDuelWon = false;
+                    gameState.guardDefeated = false;
+                    switchRoom('ruins', 96, 136);
+                    gameState.mode = 'OVERWORLD';
+                }
+            }
+        }
+    },
+
+    draw() {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+        // Осколки души
+        ctx.fillStyle = '#ff2a2a';
+        for (const s of this.shards) {
+            ctx.fillRect(Math.round(s.x), Math.round(s.y), 4, 4);
+        }
+
+        if (this.timer > 0.6) {
+            ctx.font = '24px "Press Start 2P", monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('GAME OVER', 132, 86);
+
+            ctx.font = '18px "VT323", monospace';
+            ctx.fillStyle = '#ffff00';
+            ctx.fillText('Надя, не теряй РЕШИМОСТИ!', 154, 128);
+        }
+
+        if (this.timer > 1.2) {
+            const options = [
+                `Загрузить с сохранения (${ROOM_NAMES[gameState.lastSave.room]})`,
+                'Начать сначала'
+            ];
+            ctx.font = '17px "VT323", monospace';
+            options.forEach((opt, i) => {
+                const oy = 176 + i * 24;
+                if (this.choiceIndex === i) {
+                    drawPixelHeart(112, oy - 8, 8, '#ff2a2a');
+                    ctx.fillStyle = '#ffff00';
+                } else {
+                    ctx.fillStyle = '#ffffff';
+                }
+                ctx.fillText(opt, 128, oy);
+            });
+        }
+    }
+};
+
+// ----------------------------------------------------------------------------
+// 12. OVERWORLD MOVEMENT & ROOM RENDERING (STRICT INTEGER PIXELS)
+// ----------------------------------------------------------------------------
+function rectsOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function isCollidingCurrentRoom(box) {
+    const room = ROOMS[gameState.currentRoom];
+    for (const w of room.walls) {
+        if (rectsOverlap(box, w)) return true;
+    }
+    for (const obj of room.interactables) {
+        if (obj.solid && rectsOverlap(box, obj)) return true;
+    }
+    return false;
+}
+
+function updateOverworld(dt) {
+    if (cutsceneSystem.active) {
+        cutsceneSystem.update(dt);
+        return;
+    }
+
+    const room = ROOMS[gameState.currentRoom];
+    let dx = 0;
+    let dy = 0;
+
+    if (keys['ArrowLeft'] || keys['KeyA']) { dx -= 1; player.dir = 'left'; }
+    if (keys['ArrowRight'] || keys['KeyD']) { dx += 1; player.dir = 'right'; }
+    if (keys['ArrowUp'] || keys['KeyW']) { dy -= 1; player.dir = 'up'; }
+    if (keys['ArrowDown'] || keys['KeyS']) { dy += 1; player.dir = 'down'; }
+
+    if (dx !== 0 || dy !== 0) {
+        if (dx !== 0 && dy !== 0) {
+            const inv = 1 / Math.SQRT2;
+            dx *= inv;
+            dy *= inv;
+        }
+        player.walkTimer += dt;
+
+        const hitOffset = { x: 5, y: 20, w: 14, h: 11 };
+        const nextX = {
+            x: player.x + dx * player.speed * dt + hitOffset.x,
+            y: player.y + hitOffset.y,
+            w: hitOffset.w,
+            h: hitOffset.h
+        };
+        if (!isCollidingCurrentRoom(nextX)) {
+            player.x += dx * player.speed * dt;
+        }
+
+        const nextY = {
+            x: player.x + hitOffset.x,
+            y: player.y + dy * player.speed * dt + hitOffset.y,
+            w: hitOffset.w,
+            h: hitOffset.h
+        };
+        if (!isCollidingCurrentRoom(nextY)) {
+            player.y += dy * player.speed * dt;
+        }
+    } else {
+        player.walkTimer = 0;
+    }
+
+    // Проверка переходов между комнатами
+    const feetBox = { x: player.x + 5, y: player.y + 20, w: 14, h: 11 };
+    for (const ex of room.exits) {
+        if (rectsOverlap(feetBox, ex)) {
+            switchRoom(ex.target, ex.spawnX, ex.spawnY);
+            return;
+        }
+    }
+
+    // Взаимодействие с объектами и NPC по кнопке Z / Enter / Space
+    if (isActionConfirm()) {
+        const reach = 14;
+        const probe = { x: player.x, y: player.y, w: player.w, h: player.h };
+        if (player.dir === 'up') probe.y -= reach;
+        if (player.dir === 'down') probe.y += reach;
+        if (player.dir === 'left') probe.x -= reach;
+        if (player.dir === 'right') probe.x += reach;
+
+        for (const obj of room.interactables) {
+            if (rectsOverlap(probe, obj)) {
+                obj.onInteract();
+                break;
+            }
+        }
+    }
+}
+
+function drawSaveStar(x, y, time) {
+    const cx = Math.round(x + 9);
+    const cy = Math.round(y + 9);
+    const pulse = Math.round(Math.sin(time * 6) * 1.5);
+    ctx.fillStyle = '#ffff00';
+    ctx.fillRect(cx - 1, cy - 7 - pulse, 2, 14 + pulse * 2);
+    ctx.fillRect(cx - 7 - pulse, cy - 1, 14 + pulse * 2, 2);
+    ctx.fillRect(cx - 3, cy - 3, 6, 6);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(cx - 2, cy - 2, 4, 4);
+}
+
+function drawTorch(x, y, time) {
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    ctx.fillStyle = '#4a3219';
+    ctx.fillRect(ix + 2, iy + 6, 4, 8);
+    const flicker = Math.floor(time * 12) % 2;
+    ctx.fillStyle = '#ff6a00';
+    ctx.fillRect(ix + 1, iy + 1 - flicker, 6, 6);
+    ctx.fillStyle = '#ffff00';
+    ctx.fillRect(ix + 2, iy + 2, 4, 4);
+}
+
+function drawPineTree(x, y) {
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    // Ствол
+    ctx.fillStyle = '#4a2c18';
+    ctx.fillRect(ix + 11, iy + 28, 6, 8);
+    // Ярусы хвои со снегом
+    ctx.fillStyle = '#1b4d3e';
+    ctx.fillRect(ix + 10, iy + 2, 8, 8);
+    ctx.fillRect(ix + 6, iy + 10, 16, 9);
+    ctx.fillRect(ix + 2, iy + 19, 24, 10);
+    // Снежные шапки
+    ctx.fillStyle = '#e8f4ff';
+    ctx.fillRect(ix + 10, iy + 2, 8, 3);
+    ctx.fillRect(ix + 6, iy + 10, 16, 3);
+    ctx.fillRect(ix + 2, iy + 19, 24, 3);
+}
+
+function drawOverworld(time) {
+    const roomId = gameState.currentRoom;
+    const room = ROOMS[roomId];
+
+    // 1. Фон и плитка пола в зависимости от комнаты
+    if (roomId === 'ruins' || roomId === 'guard_hall') {
+        ctx.fillStyle = roomId === 'ruins' ? '#171122' : '#141724';
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+        ctx.fillStyle = roomId === 'ruins' ? '#201830' : '#1d2233';
+        for (let ty = 48; ty < 228; ty += 24) {
+            for (let tx = 44; tx < 436; tx += 24) {
+                if (((tx + ty) / 24) % 2 === 0) {
+                    ctx.fillRect(tx + 1, ty + 1, 22, 22);
+                }
+            }
+        }
+
+        // Ковёр в центре
+        ctx.fillStyle = roomId === 'ruins' ? '#331a42' : '#2d1c2e';
+        ctx.fillRect(175, 114, 130, 56);
+        ctx.strokeStyle = roomId === 'ruins' ? '#663482' : '#6e3455';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(177.5, 116.5, 125, 51);
+    } else if (roomId === 'snowdin_ext') {
+        // Снежная опушка Сноудина
+        ctx.fillStyle = '#d9ecff';
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+        ctx.fillStyle = '#bdd9f5';
+        for (let sx = 60; sx < 420; sx += 72) {
+            for (let sy = 64; sy < 210; sy += 56) {
+                ctx.fillRect(sx, sy, 14, 3);
+                ctx.fillRect(sx + 4, sy + 3, 6, 2);
+            }
+        }
+        // Дорожка к дому
+        ctx.fillStyle = '#9dbbe0';
+        ctx.fillRect(44, 134, 266, 22);
+        ctx.fillRect(296, 112, 24, 36);
+    } else if (roomId === 'sans_house') {
+        // Деревянный пол гостиной Санса
+        ctx.fillStyle = '#3b2416';
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+        ctx.fillStyle = '#5c3822';
+        ctx.fillRect(82, 60, 316, 162);
+        ctx.fillStyle = '#4a2c1a';
+        for (let py = 60; py < 222; py += 16) {
+            ctx.fillRect(82, py, 316, 1);
+        }
+        // Зелёный ковёр
+        ctx.fillStyle = '#265c42';
+        ctx.fillRect(140, 114, 150, 74);
+    }
+
+    // 2. Стены и архитектура
+    for (const w of room.walls) {
+        if (roomId === 'snowdin_ext' && w.w === 156 && w.h === 74) {
+            // Деревянный дом Санса с заснеженной крышей и гирляндой
+            ctx.fillStyle = '#6b4226';
+            ctx.fillRect(w.x, w.y + 24, w.w, w.h - 24);
+            // Крыша
+            ctx.fillStyle = '#e8f4ff';
+            ctx.fillRect(w.x - 6, w.y, w.w + 12, 26);
+            ctx.fillStyle = '#9ec4eb';
+            ctx.fillRect(w.x - 6, w.y + 23, w.w + 12, 3);
+            // Окна
+            ctx.fillStyle = '#ffdf6b';
+            ctx.fillRect(w.x + 22, w.y + 36, 22, 18);
+            ctx.fillRect(w.x + 112, w.y + 36, 22, 18);
+            // Дверь
+            ctx.fillStyle = '#3d2210';
+            ctx.fillRect(w.x + 64, w.y + 34, 28, 40);
+            ctx.fillStyle = '#ffff00';
+            ctx.fillRect(w.x + 86, w.y + 54, 3, 3);
+        } else if (roomId === 'snowdin_ext') {
+            ctx.fillStyle = '#4a6b8c';
+            ctx.fillRect(w.x, w.y, w.w, w.h);
+        } else {
+            ctx.fillStyle = roomId === 'sans_house' ? '#7a4b2a' : '#3a294d';
+            ctx.fillRect(w.x, w.y, w.w, w.h);
+            ctx.strokeStyle = roomId === 'sans_house' ? '#a6693d' : '#694b8a';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(w.x + 0.5, w.y + 0.5, w.w - 1, w.h - 1);
+        }
+    }
+
+    // Декор комнат
+    if (roomId === 'ruins' || roomId === 'guard_hall') {
+        drawTorch(120, 30, time);
+        drawTorch(352, 30, time);
+    } else if (roomId === 'snowdin_ext') {
+        drawPineTree(56, 54);
+        drawPineTree(394, 62);
+        drawPineTree(392, 168);
+    } else if (roomId === 'sans_house') {
+        // Зелёный диван
+        ctx.fillStyle = '#2d7a53';
+        ctx.fillRect(110, 74, 86, 30);
+        ctx.fillStyle = '#1d5237';
+        ctx.fillRect(110, 74, 86, 8);
+    }
+
+    // 3. Интерактивные объекты и сортировка персонажей по Y
+    const renderList = [];
+
+    for (const obj of room.interactables) {
+        if (obj.type === 'star') {
+            renderList.push({ y: obj.y, draw: () => drawSaveStar(obj.x, obj.y, time) });
+        } else if (obj.type === 'bookshelf') {
+            renderList.push({
+                y: obj.y,
+                draw: () => {
+                    ctx.fillStyle = '#4a2c18';
+                    ctx.fillRect(obj.x, obj.y, obj.w, obj.h);
+                    const colors = ['#ff5ca8', '#42e8ff', '#ffff00', '#52ff8c'];
+                    for (let bx = obj.x + 6; bx < obj.x + obj.w - 8; bx += 8) {
+                        ctx.fillStyle = colors[(bx / 8) % colors.length];
+                        ctx.fillRect(bx, obj.y + 4, 5, 8);
+                        ctx.fillRect(bx, obj.y + 14, 5, 8);
+                    }
+                }
+            });
+        } else if (obj.type === 'sans') {
+            renderList.push({ y: obj.y, draw: () => drawSansSprite(obj.x, obj.y, time) });
+        } else if (obj.type === 'guard') {
+            renderList.push({ y: obj.y, draw: () => drawGuardSprite(obj.x, obj.y, time) });
+        } else if (obj.type === 'mailbox') {
+            renderList.push({
+                y: obj.y,
+                draw: () => {
+                    ctx.fillStyle = '#5c3822';
+                    ctx.fillRect(obj.x + 6, obj.y + 10, 4, 12);
+                    ctx.fillStyle = '#2b7de9';
+                    ctx.fillRect(obj.x + 2, obj.y + 2, 12, 9);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(obj.x + 12, obj.y + 4, 4, 3);
+                }
+            });
+        } else if (obj.type === 'sign') {
+            renderList.push({
+                y: obj.y,
+                draw: () => {
+                    ctx.fillStyle = '#4a2c18';
+                    ctx.fillRect(obj.x + 8, obj.y + 11, 4, 9);
+                    ctx.fillStyle = '#8c5832';
+                    ctx.fillRect(obj.x + 2, obj.y + 2, 16, 10);
+                }
+            });
+        } else if (obj.type === 'sock') {
+            renderList.push({
+                y: obj.y,
+                draw: () => {
+                    ctx.fillStyle = '#ff5ca8';
+                    ctx.fillRect(obj.x + 2, obj.y + 2, 6, 8);
+                    ctx.fillRect(obj.x + 2, obj.y + 7, 11, 4);
+                }
+            });
+        } else if (obj.type === 'tv') {
+            renderList.push({
+                y: obj.y,
+                draw: () => {
+                    ctx.fillStyle = '#22222b';
+                    ctx.fillRect(obj.x, obj.y, obj.w, obj.h);
+                    ctx.fillStyle = Math.floor(time * 8) % 2 === 0 ? '#557a99' : '#6c95b8';
+                    ctx.fillRect(obj.x + 4, obj.y + 4, obj.w - 8, obj.h - 8);
+                }
+            });
+        }
+    }
+
+    renderList.push({
+        y: player.y,
+        draw: () => drawPlayerSprite(player.x, player.y, player.dir, player.walkTimer)
+    });
+
+    renderList.sort((a, b) => a.y - b.y);
+    for (const item of renderList) {
+        item.draw();
+    }
+
+    // Подсказка [Z] над ближайшим объектом
+    if (gameState.mode === 'OVERWORLD' && !cutsceneSystem.active) {
+        const reach = 16;
+        const probe = {
+            x: player.x - reach / 2,
+            y: player.y - reach / 2,
+            w: player.w + reach,
+            h: player.h + reach
+        };
+        for (const obj of room.interactables) {
+            if (rectsOverlap(probe, obj)) {
+                const bx = Math.round(obj.x + obj.w / 2 - 10);
+                const by = Math.round(obj.y - 16 + Math.sin(time * 5) * 1.5);
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(bx, by, 20, 12);
+                ctx.strokeStyle = '#ffff00';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(bx + 0.5, by + 0.5, 19, 11);
+                ctx.fillStyle = '#ffff00';
+                ctx.font = '12px "VT323", monospace';
+                ctx.fillText('[Z]', bx + 3, by + 10);
+                break;
+            }
+        }
+    }
+
+    // Кат-сцена [!]
+    cutsceneSystem.draw();
+
+    // Компактный HUD сверху с именем, HP и живым таймером
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+    ctx.fillRect(28, 4, 272, 16);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(28.5, 4.5, 271, 15);
+    ctx.font = '13px "VT323", monospace';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(
+        `${gameState.name}  LV ${gameState.lv}  HP ${gameState.hp}/${gameState.maxHp}  ВРЕМЯ ${formatPlayTime(gameState.playTimeSeconds)}`,
+        34,
+        15
+    );
+}
+
+// ----------------------------------------------------------------------------
+// 13. MAIN GAME LOOP
+// ----------------------------------------------------------------------------
+let lastTime = performance.now();
+
+function gameLoop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    const elapsedSec = now / 1000;
+
+    // Счётчик времени игры идёт во всех активных режимах, кроме экрана Game Over
+    if (gameState.mode !== 'GAMEOVER') {
+        gameState.playTimeSeconds += dt;
+    }
+
+    if (gameState.mode === 'OVERWORLD') {
+        updateOverworld(dt);
+        drawOverworld(elapsedSec);
+    } else if (gameState.mode === 'DIALOGUE') {
+        dialogueSystem.update(dt);
+        drawOverworld(elapsedSec);
+        dialogueSystem.draw();
+    } else if (gameState.mode === 'SAVE_MENU') {
+        saveMenuSystem.update();
+        drawOverworld(elapsedSec);
+        saveMenuSystem.draw();
+    } else if (gameState.mode === 'BATTLE') {
+        battleSystem.update(dt);
+        battleSystem.draw();
+    } else if (gameState.mode === 'GAMEOVER') {
+        gameOverSystem.update(dt);
+        gameOverSystem.draw();
+    }
+
+    clearJustPressed();
+    requestAnimationFrame(gameLoop);
+}
+
+window.onload = () => {
+    loadSavedProgressFromStorage();
+    roomIndicator.textContent = `Локация: ${ROOM_NAMES[gameState.currentRoom]}`;
+    cutsceneSystem.startIntro();
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
